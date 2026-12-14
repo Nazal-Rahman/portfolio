@@ -4,8 +4,11 @@ import {
   ELECTRONICS_KINDS,
   WEB_KINDS,
   filterProjects,
+  getProfile,
+  getSettings,
   parseFilters,
 } from '../data/selectors';
+import { useContent } from '../data/ContentContext';
 import type { Track } from '../data/selectors';
 
 const TRACKS: { value: Track; label: string }[] = [
@@ -24,15 +27,20 @@ function href(track: Track, kind: string): string {
 
 export function Work() {
   const { search } = useLocation();
+  const { content } = useContent();
+  const profile = getProfile(content);
+  const settings = getSettings(content);
   const { track, kind } = parseFilters(search);
-  const projects = filterProjects(track, kind);
-  useDocumentTitle('Work · Bench Log');
+  const projects = filterProjects(track, kind, content);
+  useDocumentTitle(`${settings.pages.workTitle || 'Work'} · ${profile.siteLabel}`);
 
   const kinds = track === 'web' ? WEB_KINDS : track === 'electronics' ? ELECTRONICS_KINDS : [];
 
   return (
     <div className="page page--work">
-      <PageTitle eyebrow="Everything I have built">Work</PageTitle>
+      <PageTitle eyebrow={settings.pages.workEyebrow || 'Everything I have built'}>
+        {settings.pages.workTitle || 'Work'}
+      </PageTitle>
 
       <section className="filters" aria-label="Filter projects">
         <div className="filters__group">

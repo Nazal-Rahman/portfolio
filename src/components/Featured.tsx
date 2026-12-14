@@ -3,22 +3,27 @@ import { Icon } from './Icon';
 import { Art } from './Art';
 import { Chip, LinkRow, SamplePill, StatusMeter, Tabs } from './ui';
 import { CATEGORY_LABEL, KIND_LABEL } from '../data/selectors';
+import { useContent } from '../data/ContentContext';
+import { optimizeMediaUrl } from '../lib/cloudinary';
 import type { Project } from '../data/types';
 
 /** Featured build: a navy cover card beside a tabbed sheet (Overview, Parts, Links). */
 export function Featured({ project }: { project: Project }) {
+  const { content } = useContent();
+  const { hero } = content.settings;
   const parts = project.circuit?.text;
+  const thumb = project.thumbnailUrl ? optimizeMediaUrl(project.thumbnailUrl) : '';
 
   return (
     <article className="featured" aria-label="Featured project">
       <div className="cover">
-        <p className="cover__eyebrow">Featured build</p>
+        <p className="cover__eyebrow">{hero.featuredEyebrow || 'Featured build'}</p>
         <div className="cover__label">
           <h2 className="cover__title">{project.title}</h2>
           {project.sample ? <SamplePill /> : null}
         </div>
         <div className="cover__photo">
-          <Art kind={project.kind} />
+          {thumb ? <img src={thumb} alt={project.title} className="art art--photo" loading="lazy" /> : <Art kind={project.kind} />}
         </div>
         <p className="cover__word" aria-hidden="true">
           {KIND_LABEL[project.kind]}
@@ -61,7 +66,7 @@ export function Featured({ project }: { project: Project }) {
                     </div>
                   </dl>
                   <Link to={`/work/${project.slug}`} className="btn btn--orange">
-                    Read the full build
+                    {hero.featuredCtaLabel || 'Read the full build'}
                     <Icon name="arrowRight" size={18} />
                   </Link>
                 </>
@@ -87,15 +92,18 @@ export function Featured({ project }: { project: Project }) {
             {
               id: 'links',
               label: 'Links',
-              content: (
-                <ul className="link-list">
-                  {project.links.map((l) => (
-                    <li key={l.url}>
-                      <LinkRow link={l} />
-                    </li>
-                  ))}
-                </ul>
-              ),
+              content:
+                project.links.length > 0 ? (
+                  <ul className="link-list">
+                    {project.links.map((l) => (
+                      <li key={l.url}>
+                        <LinkRow link={l} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted">No links attached yet.</p>
+                ),
             },
           ]}
         />

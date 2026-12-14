@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.admin == true ||
+        (request.auth.token.firebase.sign_in_provider == 'password' &&
+         request.auth.token.email == 'nazalrahman14@gmail.com')
+      );
+    }
+
+    // Public site configuration (profile & websiteSettings)
+    match /siteConfig/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Public portfolio content collections
+    match /projects/{projectId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /journey/{entryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /qualifications/{qualId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /certificates/{certId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /experience/{expId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /socialLinks/{linkId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Admin-only Cloudinary media inventory
+    match /media/{mediaId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,12 +1,12 @@
+import type { IconName } from '../components/Icon';
+
 /**
- * Content model for Bench Log.
+ * Content model for Bench Log CMS.
  *
- * Every field exists on every record, even when empty, so a future Studio
- * (Firebase Auth + Firestore) can generate one form per type and write back
- * the same shape. Optional fields are marked with `?`.
+ * Every field exists on every record, even when empty, so the Admin Studio
+ * (Firebase Auth + Firestore + Cloudinary) reads and writes consistent shapes.
  */
 
-/** Where a link points. Drives the icon and the label colour. */
 export type LinkKind =
   | 'github'
   | 'live'
@@ -19,25 +19,25 @@ export type LinkKind =
 
 export type Link = {
   kind: LinkKind;
-  /** Short human label, e.g. "Firmware repo". */
   label: string;
-  /** Full URL. Always shown on screen next to the label. */
   url: string;
 };
 
-/** A source file that lives in a GitHub repository. */
 export type CodeFile = {
-  /** File name, e.g. "main.cpp". */
   name: string;
-  /** Path inside the repo, e.g. "firmware/src/main.cpp". */
   path: string;
-  /** The repository the file belongs to. */
   repoUrl: string;
-  /** Direct URL to the file on GitHub. */
   url: string;
 };
 
-/** Circuit / Firmware / Webpage block of an electronics project. */
+export type MediaItem = {
+  id: string;
+  url: string;
+  publicId?: string;
+  resourceType: 'image' | 'video' | 'raw';
+  caption?: string;
+};
+
 export type Section = {
   text: string;
   links: Link[];
@@ -50,8 +50,33 @@ export type ElectronicsKind = 'breadboard' | 'iot' | 'circuit';
 export type ProjectKind = WebKind | ElectronicsKind;
 export type ProjectStatus = 'sketch' | 'on-bench' | 'tested' | 'shipped';
 
+export type SkillItem = {
+  name: string;
+  level?: string;
+};
+
+export type SkillGroup = {
+  id: string;
+  name: string;
+  tone: 'orange' | 'mint' | 'yellow' | 'cream';
+  skills: SkillItem[];
+  order: number;
+};
+
+export type SocialLink = {
+  id: string;
+  platform: string;
+  label: string;
+  url: string;
+  icon: IconName;
+  visible: boolean;
+  order: number;
+};
+
 export type Profile = {
   name: string;
+  /** Professional title shown in About/meta, e.g. "B.Tech ECE Student & Developer". */
+  roleTitle?: string;
   /** Site label shown beside the name in the header. */
   siteLabel: string;
   /** One line: what is on the bench right now. */
@@ -60,25 +85,34 @@ export type Profile = {
   lede: string;
   location: string;
   email: string;
+  phone?: string;
+  availability?: string;
   focus: string;
-  /** Social handle without @, used for the profile card. */
   handle: string;
   instagram: string;
   drive: string;
   github: string;
+  photoUrl?: string;
+  photoPublicId?: string;
+  resumeUrl?: string;
+  resumePublicId?: string;
+  interests?: string[];
   /** One string per paragraph. */
   bio: string[];
   electronicsSkills: string[];
   webSkills: string[];
-  /** True while the profile is still placeholder text. */
+  skillGroups?: SkillGroup[];
   sample: boolean;
 };
 
 export type Project = {
+  /** Firestore document ID (defaults to slug when created). */
+  id?: string;
   /** URL slug, unique. */
   slug: string;
   title: string;
   year: number;
+  date?: string;
   summary: string;
   role: string;
   client?: string;
@@ -87,18 +121,20 @@ export type Project = {
   category: Category;
   kind: ProjectKind;
   status: ProjectStatus;
-  /** True for tools that started from AI-assisted coding. */
   aiAssisted?: boolean;
   stack: string[];
   links: Link[];
   codeFiles: CodeFile[];
-  /** Why the project exists. */
   intent: string;
-  /** What was actually built. */
   build: string;
-  /** Bench notes (electronics) or build notes (web). One string per paragraph. */
   notes: string[];
   outcome: string;
+  thumbnailUrl?: string;
+  thumbnailPublicId?: string;
+  videoUrl?: string;
+  videoPublicId?: string;
+  gallery?: MediaItem[];
+  order?: number;
   circuit?: Section;
   firmware?: Section;
   webpage?: Section;
@@ -108,12 +144,16 @@ export type JourneyKind = 'semester' | 'lab' | 'self-driven' | 'client' | 'shipp
 
 export type JourneyEntry = {
   id: string;
-  /** ISO date or year-month, e.g. "2026-03". */
   date: string;
   title: string;
   kind: JourneyKind;
   summary: string;
   projectSlug?: string;
+  imageUrl?: string;
+  imagePublicId?: string;
+  videoUrl?: string;
+  videoPublicId?: string;
+  order?: number;
   sample: boolean;
 };
 
@@ -121,9 +161,13 @@ export type Qualification = {
   id: string;
   title: string;
   place: string;
+  department?: string;
+  startYear?: string;
+  endYear?: string;
   span: string;
   status: string;
   points: string[];
+  order?: number;
   sample: boolean;
 };
 
@@ -134,13 +178,119 @@ export type Certificate = {
   date: string;
   credentialUrl?: string;
   imageUrl?: string;
+  imagePublicId?: string;
+  order?: number;
   sample: boolean;
+};
+
+export type ExperienceKind =
+  | 'work'
+  | 'internship'
+  | 'freelance'
+  | 'hackathon'
+  | 'workshop'
+  | 'achievement'
+  | 'extracurricular';
+
+export type ExperienceItem = {
+  id: string;
+  title: string;
+  organization: string;
+  kind: ExperienceKind;
+  date: string;
+  span: string;
+  location: string;
+  summary: string;
+  points: string[];
+  linkUrl?: string;
+  linkLabel?: string;
+  imageUrl?: string;
+  imagePublicId?: string;
+  videoUrl?: string;
+  videoPublicId?: string;
+  featuredOnHome: boolean;
+  order?: number;
+  sample: boolean;
+};
+
+export type StatItem = {
+  id: string;
+  label: string;
+  value: string;
+};
+
+export type WebsiteSettings = {
+  initialized: boolean;
+  seoTitle: string;
+  seoDescription: string;
+  backdropWord: string;
+  showSampleBadges: boolean;
+  navLabels: {
+    work: string;
+    journey: string;
+    credentials: string;
+    about: string;
+  };
+  hero: {
+    eyebrowPrefix: string;
+    primaryCtaLabel: string;
+    secondaryCtaLabel: string;
+    focusLabel: string;
+    nowBuildingHeading: string;
+    nowBuildingCtaLabel?: string;
+    featuredEyebrow: string;
+    featuredCtaLabel: string;
+    recentHeading: string;
+    recentCount: number;
+    recentMoreLabel: string;
+    experienceHeading: string;
+    experienceEyebrow: string;
+    showExperienceOnHome: boolean;
+  };
+  pages: {
+    workEyebrow: string;
+    workTitle: string;
+    journeyEyebrow: string;
+    journeyTitle: string;
+    credentialsEyebrow: string;
+    credentialsTitle: string;
+    qualificationsHeading: string;
+    certificatesHeading: string;
+    aboutEyebrow: string;
+    aboutTitle: string;
+    electronicsSkillsHeading?: string;
+    webSkillsHeading?: string;
+    findMeHeading: string;
+    experienceSectionHeading: string;
+  };
+  footer: {
+    note: string;
+    showAdminLink: boolean;
+  };
+  stats: StatItem[];
+};
+
+export type MediaRecord = {
+  id: string;
+  url: string;
+  publicId: string;
+  resourceType: 'image' | 'video' | 'raw';
+  folder: string;
+  label: string;
+  format?: string;
+  bytes?: number;
+  width?: number;
+  height?: number;
+  createdAt: string;
 };
 
 export type Content = {
   profile: Profile;
+  settings: WebsiteSettings;
   projects: Project[];
   journey: JourneyEntry[];
   qualifications: Qualification[];
   certificates: Certificate[];
+  experience: ExperienceItem[];
+  socialLinks: SocialLink[];
 };

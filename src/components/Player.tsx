@@ -4,6 +4,8 @@ import { Icon } from './Icon';
 import { Art } from './Art';
 import { Chip, SamplePill, StatusMeter } from './ui';
 import { CATEGORY_LABEL, KIND_LABEL, STATUS_LABEL, STATUS_ORDER } from '../data/selectors';
+import { useContent } from '../data/ContentContext';
+import { optimizeMediaUrl } from '../lib/cloudinary';
 import type { Project } from '../data/types';
 
 function Disc({ spinning, label }: { spinning: boolean; label: string }) {
@@ -24,37 +26,35 @@ function Disc({ spinning, label }: { spinning: boolean; label: string }) {
   );
 }
 
-/**
- * "Now building" panel styled as the music player in the reference.
- * Previous and next move through the projects that are not shipped yet;
- * the play button starts and stops the record spinning.
- */
 export function NowPlaying({ queue }: { queue: Project[] }) {
   const titleId = useId();
+  const { content } = useContent();
   const [i, setI] = useState(0);
   const [spinning, setSpinning] = useState(true);
-  const project = queue[i];
+  const safeIdx = queue.length > 0 ? i % queue.length : 0;
+  const project = queue[safeIdx];
   if (!project) return null;
 
   const stage = STATUS_ORDER.indexOf(project.status) + 1;
   const percent = (stage / STATUS_ORDER.length) * 100;
-  const step = (d: number) => setI((i + d + queue.length) % queue.length);
+  const step = (d: number) => setI((safeIdx + d + queue.length) % queue.length);
+  const thumb = project.thumbnailUrl ? optimizeMediaUrl(project.thumbnailUrl) : '';
 
   return (
     <section className="player" aria-labelledby={titleId}>
       <header className="player__top">
-        <p className="player__eyebrow">Now building...</p>
+        <p className="player__eyebrow">{content.settings.hero.nowBuildingHeading || 'Now building...'}</p>
         <p className="player__count" aria-live="polite">
-          {i + 1} of {queue.length}
+          {safeIdx + 1} of {queue.length}
         </p>
       </header>
 
       <div className="player__stage">
         <div className="player__sleeve">
-          <Art kind={project.kind} />
+          {thumb ? <img src={thumb} alt={project.title} className="art art--photo" loading="lazy" /> : <Art kind={project.kind} />}
         </div>
         <div className="player__disc-wrap">
-          <Disc spinning={spinning} label={String(i + 1).padStart(2, '0')} />
+          <Disc spinning={spinning} label={String(safeIdx + 1).padStart(2, '0')} />
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export function NowPlaying({ queue }: { queue: Project[] }) {
           </button>
         </div>
         <Link to={`/work/${project.slug}`} className="btn btn--orange">
-          Open build
+          {content.settings.hero.nowBuildingCtaLabel || 'Open build'}
           <Icon name="arrowRight" size={18} />
         </Link>
       </div>

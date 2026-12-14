@@ -2,23 +2,32 @@ import type { ReactNode } from 'react';
 import { Link, useLocation } from '../router';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
-import { getProfile } from '../data/selectors';
+import { getProfile, getSettings, getSocialLinks } from '../data/selectors';
+import { useContent } from '../data/ContentContext';
 import { SocialRow } from './ui';
-
-const NAV: { to: string; label: string; icon: IconName }[] = [
-  { to: '/work', label: 'Work', icon: 'toolbox' },
-  { to: '/journey', label: 'Journey', icon: 'flag' },
-  { to: '/credentials', label: 'Credentials', icon: 'award' },
-  { to: '/about', label: 'About', icon: 'user' },
-];
 
 function isActive(path: string, to: string) {
   return path === to || path.startsWith(`${to}/`);
 }
 
+function useNavItems() {
+  const { content } = useContent();
+  const labels = getSettings(content).navLabels;
+  const items: { to: string; label: string; icon: IconName }[] = [
+    { to: '/work', label: labels.work || 'Work', icon: 'toolbox' },
+    { to: '/journey', label: labels.journey || 'Journey', icon: 'flag' },
+    { to: '/credentials', label: labels.credentials || 'Credentials', icon: 'award' },
+    { to: '/about', label: labels.about || 'About', icon: 'user' },
+  ];
+  return items;
+}
+
 function Header() {
   const { path } = useLocation();
-  const profile = getProfile();
+  const { content } = useContent();
+  const profile = getProfile(content);
+  const nav = useNavItems();
+
   return (
     <header className="site-header">
       <div className="site-header__inner">
@@ -33,7 +42,7 @@ function Header() {
         </Link>
         <nav className="top-nav" aria-label="Main">
           <ul>
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} className="top-nav__link" aria-current={isActive(path, item.to) ? 'page' : undefined}>
                   <Icon name={item.icon} size={20} />
@@ -51,10 +60,12 @@ function Header() {
 /** Bottom tab bar on phones, like the orange bar in the reference. */
 function TabBar() {
   const { path } = useLocation();
+  const nav = useNavItems();
+
   return (
     <nav className="tab-bar" aria-label="Main">
       <ul>
-        {NAV.map((item) => (
+        {nav.map((item) => (
           <li key={item.to}>
             <Link to={item.to} className="tab-bar__link" aria-current={isActive(path, item.to) ? 'page' : undefined}>
               <Icon name={item.icon} size={24} />
@@ -68,26 +79,32 @@ function TabBar() {
 }
 
 function Footer() {
-  const profile = getProfile();
+  const { content } = useContent();
+  const profile = getProfile(content);
+  const settings = getSettings(content);
+  const socialLinks = getSocialLinks(content);
+
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
         <div>
           <p className="site-footer__title">{profile.siteLabel}</p>
-          <p className="site-footer__note">
-            Built on a breadboard in {profile.location}. Entries marked Sample are placeholders until replaced with real builds.
-          </p>
+          <p className="site-footer__note">{settings.footer.note}</p>
+          {settings.footer.showAdminLink ? (
+            <p className="site-footer__admin">
+              <Link to="/admin" className="text-link">
+                <Icon name="lock" size={15} />
+                Admin Login (Admin only)
+              </Link>
+            </p>
+          ) : null}
         </div>
         <ul className="site-footer__links">
-          <li>
-            <SocialRow label="Instagram" url={profile.instagram} icon="camera" />
-          </li>
-          <li>
-            <SocialRow label="Google Drive" url={profile.drive} icon="folder" />
-          </li>
-          <li>
-            <SocialRow label="GitHub" url={profile.github} icon="repo" />
-          </li>
+          {socialLinks.map((s) => (
+            <li key={s.id}>
+              <SocialRow label={s.label} url={s.url} icon={s.icon} />
+            </li>
+          ))}
         </ul>
       </div>
     </footer>
@@ -96,9 +113,13 @@ function Footer() {
 
 /** Flat background shapes in two shades of mint, like the rewind arrows and headphones in the reference. */
 function Backdrop() {
+  const { content } = useContent();
+  const settings = getSettings(content);
+  const word = (settings.backdropWord || content.profile.siteLabel || 'BENCH LOG').toUpperCase();
+
   return (
     <div className="backdrop" aria-hidden="true">
-      <span className="backdrop__word">BENCH LOG</span>
+      <span className="backdrop__word">{word}</span>
       <svg className="backdrop__shape backdrop__shape--bolt" viewBox="0 0 120 140">
         <path d="M74 6 14 78h42l-10 56 62-76H66z" className="shade" transform="translate(7 7)" />
         <path d="M74 6 14 78h42l-10 56 62-76H66z" className="tint" />

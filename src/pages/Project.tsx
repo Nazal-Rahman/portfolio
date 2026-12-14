@@ -3,7 +3,9 @@ import { Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
 import { Art } from '../components/Art';
 import { Chip, CodeFileRow, LinkRow, ProjectRow, SamplePill, StatusMeter } from '../components/ui';
-import { CATEGORY_LABEL, KIND_LABEL, getProject, getRelated } from '../data/selectors';
+import { CATEGORY_LABEL, KIND_LABEL, getProfile, getProject, getRelated } from '../data/selectors';
+import { useContent } from '../data/ContentContext';
+import { optimizeMediaUrl } from '../lib/cloudinary';
 import type { Project as ProjectT, Section } from '../data/types';
 import { NotFound } from './NotFound';
 
@@ -42,15 +44,20 @@ function Column({ title, icon, tone, section }: { title: string; icon: IconName;
 }
 
 function ProjectView({ project }: { project: ProjectT }) {
-  useDocumentTitle(`${project.title} · Bench Log`);
+  const { content } = useContent();
+  const profile = getProfile(content);
+  useDocumentTitle(`${project.title} · ${profile.siteLabel}`);
   const isElectronics = project.category === 'electronics';
   const columns = [
     { key: 'circuit', title: 'Circuit', icon: 'circuit' as const, tone: 'orange', section: project.circuit },
     { key: 'firmware', title: 'Firmware', icon: 'cpu' as const, tone: 'yellow', section: project.firmware },
     { key: 'webpage', title: 'Webpage', icon: 'globe' as const, tone: 'mint', section: project.webpage },
   ].filter((c): c is typeof c & { section: Section } => isElectronics && hasContent(c.section));
-  const related = getRelated(project);
+  const related = getRelated(project, 3, content);
   const notesTitle = isElectronics ? 'Bench notes' : 'Build notes';
+  const thumb = project.thumbnailUrl ? optimizeMediaUrl(project.thumbnailUrl) : '';
+  const video = project.videoUrl ? optimizeMediaUrl(project.videoUrl) : '';
+  const gallery = project.gallery ?? [];
 
   return (
     <div className="page page--project">
@@ -92,11 +99,17 @@ function ProjectView({ project }: { project: ProjectT }) {
                   <dd>{project.client}</dd>
                 </div>
               ) : null}
+              {project.date ? (
+                <div>
+                  <dt>Date</dt>
+                  <dd>{project.date}</dd>
+                </div>
+              ) : null}
             </dl>
           </div>
           <div className="project-head__art">
             <div className="polaroid">
-              <Art kind={project.kind} />
+              {thumb ? <img src={thumb} alt={project.title} className="art art--photo" /> : <Art kind={project.kind} />}
             </div>
           </div>
         </div>
@@ -139,31 +152,62 @@ function ProjectView({ project }: { project: ProjectT }) {
             </div>
           ) : null}
 
-          <section className="block">
-            <h2 className="block__title">Intent</h2>
-            <p>{project.intent}</p>
-          </section>
+          {video || gallery.length > 0 ? (
+            <section className="block">
+              <h2 className="block__title">Media &amp; demos</h2>
+              <div className="media-gallery">
+                {video ? (
+                  <figure className="media-frame">
+                    <video src={video} controls preload="metadata" className="media-video" />
+                  </figure>
+                ) : null}
+                {gallery.map((m) => (
+                  <figure key={m.id} className="media-frame">
+                    {m.resourceType === 'video' ? (
+                      <video src={optimizeMediaUrl(m.url)} controls preload="metadata" className="media-video" />
+                    ) : (
+                      <img src={optimizeMediaUrl(m.url)} alt={m.caption || project.title} loading="lazy" />
+                    )}
+                    {m.caption ? <figcaption className="media-caption">{m.caption}</figcaption> : null}
+                  </figure>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
-          <section className="block">
-            <h2 className="block__title">What I built</h2>
-            <p>{project.build}</p>
-          </section>
+          {project.intent ? (
+            <section className="block">
+              <h2 className="block__title">Intent</h2>
+              <p>{project.intent}</p>
+            </section>
+          ) : null}
 
-          <section className="notebook" aria-labelledby="notes-title">
-            <h2 className="notebook__title" id="notes-title">
-              {notesTitle}
-            </h2>
-            <div className="notebook__sheet">
-              {project.notes.map((n, i) => (
-                <p key={i}>{n}</p>
-              ))}
-            </div>
-          </section>
+          {project.build ? (
+            <section className="block">
+              <h2 className="block__title">What I built</h2>
+              <p>{project.build}</p>
+            </section>
+          ) : null}
 
-          <section className="block">
-            <h2 className="block__title">Outcome</h2>
-            <p>{project.outcome}</p>
-          </section>
+          {project.notes.length > 0 ? (
+            <section className="notebook" aria-labelledby="notes-title">
+              <h2 className="notebook__title" id="notes-title">
+                {notesTitle}
+              </h2>
+              <div className="notebook__sheet">
+                {project.notes.map((n, i) => (
+                  <p key={i}>{n}</p>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {project.outcome ? (
+            <section className="block">
+              <h2 className="block__title">Outcome</h2>
+              <p>{project.outcome}</p>
+            </section>
+          ) : null}
 
           {project.codeFiles.length > 0 ? (
             <section className="block">
@@ -195,6 +239,16 @@ function ProjectView({ project }: { project: ProjectT }) {
 }
 
 export function Project({ slug }: { slug: string }) {
-  const project = getProject(slug);
+  const { content, loading } = useContent();
+  const project = getProject(slug, content);
+  if (!project && loading) {
+    return (
+      <div className="page page--narrow">
+        <div className="empty">
+          <p className="empty__title">Loading build notes...</p>
+        </div>
+      </div>
+    );
+  }
   return project ? <ProjectView project={project} /> : <NotFound />;
 }

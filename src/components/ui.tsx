@@ -4,8 +4,26 @@ import { Link } from '../router';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Art } from './Art';
-import { CATEGORY_LABEL, KIND_LABEL, STATUS_LABEL, STATUS_ORDER, displayUrl } from '../data/selectors';
-import type { CodeFile, Link as ContentLink, LinkKind, Project, ProjectStatus } from '../data/types';
+import {
+  CATEGORY_LABEL,
+  EXPERIENCE_KIND_LABEL,
+  KIND_LABEL,
+  STATUS_LABEL,
+  STATUS_ORDER,
+  displayUrl,
+  formatMonth,
+} from '../data/selectors';
+import { useContent } from '../data/ContentContext';
+import { optimizeMediaUrl } from '../lib/cloudinary';
+import type {
+  CodeFile,
+  ExperienceItem,
+  ExperienceKind,
+  Link as ContentLink,
+  LinkKind,
+  Project,
+  ProjectStatus,
+} from '../data/types';
 
 /* ---------- small atoms ---------- */
 
@@ -16,6 +34,8 @@ export function Chip({ children, tone = 'cream', mono = false }: { children: Rea
 }
 
 export function SamplePill() {
+  const { content } = useContent();
+  if (!content.settings.showSampleBadges) return null;
   return <span className="sample-pill">Sample</span>;
 }
 
@@ -192,6 +212,7 @@ export function Tabs({ tabs, label }: { tabs: TabDef[]; label: string }) {
 /* ---------- project list row ---------- */
 
 export function ProjectRow({ project, index }: { project: Project; index: number }) {
+  const thumb = project.thumbnailUrl ? optimizeMediaUrl(project.thumbnailUrl) : '';
   return (
     <li className="row-wrap">
       <Link to={`/work/${project.slug}`} className="row">
@@ -199,7 +220,7 @@ export function ProjectRow({ project, index }: { project: Project; index: number
           {String(index + 1).padStart(2, '0')}
         </span>
         <span className="row__art">
-          <Art kind={project.kind} />
+          {thumb ? <img src={thumb} alt="" className="art art--photo" loading="lazy" /> : <Art kind={project.kind} />}
         </span>
         <span className="row__main">
           <span className="row__title">
@@ -224,6 +245,76 @@ export function ProjectRow({ project, index }: { project: Project; index: number
           <Icon name="arrowRight" size={20} className="row__go" />
         </span>
       </Link>
+    </li>
+  );
+}
+
+/* ---------- experience / achievement card ---------- */
+
+const EXP_TONE: Record<ExperienceKind, Tone> = {
+  work: 'orange',
+  internship: 'mint',
+  freelance: 'yellow',
+  hackathon: 'navy',
+  workshop: 'cream',
+  achievement: 'yellow',
+  extracurricular: 'mint',
+};
+
+const EXP_ICON: Record<ExperienceKind, IconName> = {
+  work: 'briefcase',
+  internship: 'cpu',
+  freelance: 'globe',
+  hackathon: 'bolt',
+  workshop: 'toolbox',
+  achievement: 'award',
+  extracurricular: 'sparkle',
+};
+
+export function ExperienceCard({ item }: { item: ExperienceItem }) {
+  const img = item.imageUrl ? optimizeMediaUrl(item.imageUrl) : '';
+  const vid = item.videoUrl ? optimizeMediaUrl(item.videoUrl) : '';
+  return (
+    <li className="card exp-card">
+      {img ? (
+        <div className="card__image">
+          <img src={img} alt={item.title} loading="lazy" />
+        </div>
+      ) : null}
+      {vid ? (
+        <div className="card__image">
+          <video src={vid} controls preload="metadata" className="media-video" />
+        </div>
+      ) : null}
+      <div className="card__top">
+        <span className="card__icon">
+          <Icon name={EXP_ICON[item.kind]} size={20} />
+        </span>
+        <Chip tone={EXP_TONE[item.kind]}>{EXPERIENCE_KIND_LABEL[item.kind]}</Chip>
+        <p className="card__span">{item.span || formatMonth(item.date)}</p>
+        {item.sample ? <SamplePill /> : null}
+      </div>
+      <h3 className="card__title">{item.title}</h3>
+      {item.organization ? (
+        <p className="card__place">
+          {item.organization}
+          {item.location ? ` · ${item.location}` : ''}
+        </p>
+      ) : null}
+      {item.summary ? <p>{item.summary}</p> : null}
+      {item.points.length > 0 ? (
+        <ul className="ticks">
+          {item.points.map((pt, idx) => (
+            <li key={idx}>
+              <Icon name="check" size={16} strokeWidth={2.6} />
+              {pt}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {item.linkUrl ? (
+        <LinkRow link={{ kind: 'live', label: item.linkLabel || 'View details', url: item.linkUrl }} />
+      ) : null}
     </li>
   );
 }

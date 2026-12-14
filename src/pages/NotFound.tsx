@@ -11,10 +11,16 @@ export function NotFound() {
         </p>
         <h1 className="empty__title">Page not found</h1>
         <p>That page is not on this bench. It may have been moved or the link may be wrong.</p>
-        <Link to="/work" className="btn btn--orange">
-          <Icon name="arrowLeft" size={18} />
-          Back to work
-        </Link>
+        <div className="admin-row-actions">
+          <Link to="/" className="btn btn--orange">
+            <Icon name="home" size={18} />
+            Back to home
+          </Link>
+          <Link to="/work" className="btn">
+            <Icon name="arrowLeft" size={18} />
+            All work
+          </Link>
+        </div>
       </div>
     </div>
   );
