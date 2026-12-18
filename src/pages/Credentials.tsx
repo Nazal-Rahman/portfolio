@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useDocumentTitle } from '../router';
 import { Icon } from '../components/Icon';
 import { LinkRow, SamplePill, SectionHeading } from '../components/ui';
@@ -11,13 +12,35 @@ import {
 import { useContent } from '../data/ContentContext';
 import { optimizeMediaUrl } from '../lib/cloudinary';
 
+type PreviewCert = {
+  url: string;
+  title: string;
+  issuer: string;
+};
+
 export function Credentials() {
   const { content } = useContent();
   const profile = getProfile(content);
   const settings = getSettings(content);
   const qualifications = getQualifications(content);
   const certificates = getCertificates(content);
+  const [preview, setPreview] = useState<PreviewCert | null>(null);
+
   useDocumentTitle(`${settings.pages.credentialsTitle || 'Credentials'} · ${profile.siteLabel}`);
+
+  useEffect(() => {
+    if (!preview) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreview(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [preview]);
 
   return (
     <div className="page page--narrow">
@@ -79,11 +102,27 @@ export function Credentials() {
           <ul className="cards cards--grid">
             {certificates.map((c) => {
               const img = c.imageUrl ? optimizeMediaUrl(c.imageUrl) : '';
+              const openFull = () => setPreview({ url: img, title: c.title, issuer: c.issuer });
               return (
                 <li key={c.id} className="card">
                   {img ? (
-                    <div className="card__image">
-                      <img src={img} alt={`Certificate: ${c.title}, ${c.issuer}`} loading="lazy" />
+                    <div className="card__media-wrap">
+                      <button
+                        type="button"
+                        className="card__image card__image--trigger"
+                        onClick={openFull}
+                        aria-label={`View certificate image for ${c.title} in full screen`}
+                      >
+                        <img src={img} alt={`Certificate: ${c.title}, ${c.issuer}`} loading="lazy" />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--small card__fullscreen-btn"
+                        onClick={openFull}
+                      >
+                        <Icon name="maximize" size={16} />
+                        View full screen
+                      </button>
                     </div>
                   ) : null}
                   <div className="card__top">
@@ -108,6 +147,48 @@ export function Credentials() {
           </div>
         )}
       </section>
+
+      {preview ? (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Certificate preview: ${preview.title}`}
+          onClick={() => setPreview(null)}
+        >
+          <div className="lightbox__panel" onClick={(e) => e.stopPropagation()}>
+            <header className="lightbox__bar">
+              <div className="lightbox__meta">
+                <strong className="lightbox__title">{preview.title}</strong>
+                {preview.issuer ? <span className="lightbox__issuer">{preview.issuer}</span> : null}
+              </div>
+              <div className="lightbox__actions">
+                <a
+                  href={preview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--small"
+                >
+                  <Icon name="external" size={16} />
+                  Open image
+                </a>
+                <button
+                  type="button"
+                  className="btn btn--small btn--orange"
+                  onClick={() => setPreview(null)}
+                  autoFocus
+                >
+                  <Icon name="close" size={16} />
+                  Close
+                </button>
+              </div>
+            </header>
+            <div className="lightbox__stage">
+              <img src={preview.url} alt={`Certificate: ${preview.title}, ${preview.issuer}`} />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
