@@ -90,14 +90,6 @@ function Footer() {
         <div>
           <p className="site-footer__title">{profile.siteLabel}</p>
           <p className="site-footer__note">{settings.footer.note}</p>
-          {settings.footer.showAdminLink ? (
-            <p className="site-footer__admin">
-              <Link to="/admin" className="text-link">
-                <Icon name="lock" size={15} />
-                Admin Login (Admin only)
-              </Link>
-            </p>
-          ) : null}
         </div>
         <ul className="site-footer__links">
           {socialLinks.map((s) => (
